@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elden Ring Bingo — OBS Overlay</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* TRUE transparent for OBS */
+      html, body { background: transparent !important; }
+      body { overflow: hidden; margin: 0; }
+
+      /* usuwamy tła i topbar z main strony */
+      .bg, .topbar { display: none !important; }
+
+      /* === KOMPAKT: stała szerokość overlay === */
+      :root { --overlayAlpha: 0.16; } /* 0.10-0.25 polecam */
+      .layout {
+        width: 520px;              /* 🔥 TU zmieniasz szerokość */
+        margin: 0;
+        padding: 0;
+        grid-template-columns: 1fr;
+      }
+
+      /* tylko jedna karta */
+      .card-board {
+        padding: 12px;
+        background: rgba(10, 10, 30, var(--overlayAlpha)) !important;
+        border-color: rgba(255,255,255,.12) !important;
+        box-shadow: 0 18px 60px rgba(0,0,0,.35) !important;
+        border-radius: 22px;
+      }
+
+      /* wywalamy zbędne elementy */
+      .card-board .card-head { display:none !important; }
+      .footerbar { display:none !important; }
+
+      /* HUD */
+      .overlayHud{
+        display:flex;
+        gap:6px;
+        align-items:center;
+        justify-content:space-between;
+        margin-bottom:8px;
+      }
+      .overlayTag{
+        border:1px solid rgba(255,255,255,.12);
+        background: rgba(0,0,0,.18);
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 11px;
+        color: rgba(233,231,255,.92);
+        white-space: nowrap;
+      }
+
+      /* kompaktowe kafle */
+      .board{
+        gap: 6px !important;
+        margin-top: 0 !important;
+        pointer-events: none; /* overlay tylko do wyświetlania */
+      }
+      .cell{
+        min-height: 52px !important;
+        padding: 8px !important;
+        border-radius: 12px !important;
+        background: rgba(0,0,0,.12) !important;
+      }
+      .cell .txt{
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+      }
+
+      /* “checked” bardziej HUD-owo */
+      .cell.checked{
+        background: rgba(255,62,165,.12) !important;
+        border-color: rgba(255,62,165,.45) !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main class="layout">
+      <section class="card card-board">
+        <div class="overlayHud">
+          <div class="overlayTag" id="overlayLines">Linie: 0 / 3</div>
+          <div class="overlayTag" id="overlayStatus">Status: brak planszy</div>
+        </div>
+
+        <div id="board" class="board" aria-label="Plansza bingo overlay"></div>
+      </section>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "elden-bingo-v1";
+      const boardEl = document.getElementById("board");
+      const overlayLines = document.getElementById("overlayLines");
+      const overlayStatus = document.getElementById("overlayStatus");
+
+      function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+      function key(r,c){ return `${r}:${c}`; }
+
+      function computeLines(size, checked){
+        const has = (r,c) => !!checked[key(r,c)];
+        let lines = 0;
+
+        for (let r=0;r<size;r++){
+          let ok=true;
+          for (let c=0;c<size;c++) if(!has(r,c)) ok=false;
+          if(ok) lines++;
+        }
+        for (let c=0;c<size;c++){
+          let ok=true;
+          for (let r=0;r<size;r++) if(!has(r,c)) ok=false;
+          if(ok) lines++;
+        }
+        { let ok=true; for (let i=0;i<size;i++) if(!has(i,i)) ok=false; if(ok) lines++; }
+        { let ok=true; for (let i=0;i<size;i++) if(!has(i,size-1-i)) ok=false; if(ok) lines++; }
+
+        return lines;
+      }
+
+      function loadState(){
+        try{
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if(!raw) return null;
+          return JSON.parse(raw);
+        }catch{
+          return null;
+        }
+      }
+
+      function render(){
+        const st = loadState();
+        if(!st || !Array.isArray(st.boardItems) || !st.boardItems.length){
+          boardEl.innerHTML = "";
+          boardEl.style.gridTemplateColumns = "repeat(1, 1fr)";
+          overlayLines.textContent = "Linie: 0 / 3";
+          overlayStatus.textContent = "Status: brak planszy";
+          return;
+        }
+
+        const size = clamp(Number(st.size)||5, 2, 12);
+        const checked = (st.checked && typeof st.checked === "object") ? st.checked : {};
+        const items = st.boardItems.map(String);
+
+        boardEl.innerHTML = "";
+        boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+        items.forEach((txt, idx) => {
+          const r = Math.floor(idx / size);
+          const c = idx % size;
+          const k = key(r,c);
+
+          const cell = document.createElement("div");
+          cell.className = "cell" + (checked[k] ? " checked" : "");
+          const inner = document.createElement("div");
+          inner.className = "txt";
+          inner.textContent = txt;
+          cell.appendChild(inner);
+          boardEl.appendChild(cell);
+        });
+
+        const lines = computeLines(size, checked);
+        overlayLines.textContent = `Linie: ${lines} / 3`;
+        overlayStatus.textContent = lines >= 3 ? "Status: WYGRANA 🏆" : "Status: gramy";
+      }
+
+      render();
+      window.addEventListener("storage", (e) => { if (e.key === STORAGE_KEY) render(); });
+      setInterval(render, 800);
+    </script>
+  </body>
+</html>

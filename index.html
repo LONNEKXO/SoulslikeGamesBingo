@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elden Ring Bingo</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <div class="bg">
+      <div class="stars" aria-hidden="true"></div>
+      <div class="glow" aria-hidden="true"></div>
+    </div>
+
+    <header class="topbar">
+      <div>
+        <h1>Elden Ring Bingo</h1>
+        <p class="subtitle">Zrób 3 linie i flexuj jak boss (albo przynajmniej mniej giń).</p>
+      </div>
+
+      <div class="topbar-right">
+        <a class="btn ghost" href="overlay.html" target="_blank" rel="noopener">OBS Overlay</a>
+        <div class="save-pill" title="Autozapis do przeglądarki">
+          Zapis: <span id="saveStatus">auto</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card card-wide">
+        <div class="card-head">
+          <h2>Ustawienia planszy</h2>
+          <div class="chip-row">
+            <span class="chip" id="linesChip">Linie: 0 / 3</span>
+            <span class="chip" id="winChip">Status: gramy</span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Rozmiar planszy</label>
+            <div class="row">
+              <select id="sizePreset">
+                <option value="3">3 x 3</option>
+                <option value="4">4 x 4</option>
+                <option value="5" selected>5 x 5</option>
+                <option value="6">6 x 6</option>
+                <option value="7">7 x 7</option>
+                <option value="custom">Custom</option>
+              </select>
+
+              <input id="customSize" type="number" min="2" max="12" placeholder="np. 8" disabled />
+            </div>
+            <p class="hint">Custom max 12 (powyżej to już Excel, nie bingo).</p>
+          </div>
+
+          <div class="field">
+            <label>Akcje</label>
+            <div class="row">
+              <button class="btn" id="generateBtn">Wygeneruj planszę</button>
+              <button class="btn ghost" id="resetChecksBtn">Wyczyść zaznaczenia</button>
+            </div>
+            <p class="hint">Wygeneruj = losuje układ pól z Twojej listy.</p>
+          </div>
+
+          <div class="field field-full">
+            <label>Twoje cele (1 linia = 1 pole)</label>
+            <textarea
+              id="itemsInput"
+              placeholder="Przykład:
+Pokonaj Margita
+Zdobądź Torrent
+Zabij 10 żuków
+Znajdź nową broń
+..."
+              rows="8"
+            ></textarea>
+            <p class="hint">
+              Minimalnie: <span id="minItemsLabel">25</span> celów. Nadmiar spoko — i tak wybieramy losowo.
+            </p>
+          </div>
+        </div>
+
+        <div class="row spaced">
+          <div class="row">
+            <button class="btn ghost" id="exportBtn">Eksport JSON</button>
+
+            <label class="btn ghost file">
+              Import JSON
+              <input id="importInput" type="file" accept="application/json" />
+            </label>
+          </div>
+
+          <button class="btn danger" id="nukeBtn" title="Czyści wszystko (tak, serio)">
+            Wyczyść wszystko
+          </button>
+        </div>
+      </section>
+
+      <section class="card card-board">
+        <div class="card-head">
+          <h2>Plansza</h2>
+          <div class="small">Klikaj pola. 3 linie = win.</div>
+        </div>
+
+        <div id="board" class="board" aria-label="Plansza bingo"></div>
+
+        <div class="footerbar">
+          <div class="tiny" id="boardMeta">Brak planszy. Wygeneruj ją ↑</div>
+          <button class="btn" id="randomFillDemoBtn" title="Wrzuca demo cele">
+            Demo cele
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
